@@ -3,8 +3,8 @@
 * author: Alana, Nirwisha, Aidan
 * class: CS 4450
 *
-* assignment: Final Program - Checkpoint 2
-* date last modified: 11/5/2026
+* assignment: Final Program - Final
+* date last modified: 11/26/2026
 *
 * purpose: This class represents one voxel (a cube) in the world.
 * It stores the block's type and whether the block is active
@@ -24,6 +24,8 @@ public class Block {
         BlockType_Dirt(3),
         BlockType_Stone(4),
         BlockType_Bedrock(5);
+        BlockType_Wood(6),
+        BlockType_Leaf(7);
 
         private int BlockID;
 

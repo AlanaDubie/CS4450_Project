@@ -3,8 +3,8 @@
 * author: Alana, Nirwisha, Aidan
 * class: CS 4450
 *
-* assignment: Final Program - Checkpoint 2
-* date last modified: 11/5/2026
+* assignment: Final Program - Final
+* date last modified: 11/26/2026
 *
 * purpose: This class generates terrain within a 30x30x30 chunk
 * using Simplex Noise; uses three vertex buffer objects 
@@ -100,14 +100,9 @@ public class Chunk {
                 int i = StartX + x;
                 int k = StartZ + z;
                 
-                double noiseValue = noise.getNoise(i, 0, k);
                 
-                //max height
-                int maxHeight = (int)(15 + noiseValue * 8);
-                maxHeight = Math.max(0, Math.min(CHUNK_SIZE - 1, maxHeight));
-                
-                //generate blocks up to max height
-                for (int y = 0; y <= maxHeight; y++) {
+                //generate blocks up to Chunk Size
+                for (int y = 0; y <= CHUNK_SIZE-1; y++) {
                     if (Blocks[x][y][z] == null) {
                     continue;
                     }
@@ -231,9 +226,16 @@ public class Chunk {
 
     // method: getCubeColor
     // purpose: this method returns white so the color array does not
-    // tint the texture
+    // tint the texture. Modified to tint leaves green.
     private float[] getCubeColor(Block block) {
-        return new float[]{1, 1, 1};
+        switch(block.GetID())
+        {
+            case 7:
+                return new float[]{0.3f, 0.8f, 0.3f};
+            default: 
+                return new float[]{1, 1, 1};
+        }
+        
     }
 
     // method: quadUV
@@ -282,7 +284,14 @@ public class Chunk {
             case 4: // stone
                 top = side = bottom = new int[]{1, 0};
                 break;
-            default: // 5 = bedrock
+            case 6: //wood
+                top = bottom = new int[]{5, 1};
+                side = new int[]{4,1};
+                break;
+            case 7: //Leaf.
+                top = side = bottom = new int[]{4,3};
+                break;
+            default: // 5- or others = bedrock
                 top = side = bottom = new int[]{1, 1};
                 break;
         }
@@ -297,60 +306,110 @@ public class Chunk {
         return uv;
     }
 
+    //method: treeGen()
+    //purpose: This function determines suitable spots to place trees, and makes 100 attempts to place 1-5 trees.
+    public void  treeGen()
+    {
+            int maxTrees = r.nextInt(4)+1;
+            int treesTotal = 0;
+            int attempts = 0;
+            int[][] treePositions = new int[4][2];
+            while (treesTotal < maxTrees && attempts <= 100)
+            {
+                attempts++;
+                 int x = r.nextInt(CHUNK_SIZE - 4) + 2;
+                 int z = r.nextInt(CHUNK_SIZE - 4) + 2;
+                 int surfaceY = getSurfaceHeight(x, z);
+                // Only spawn trees on grass.
+                if (surfaceY < 0 || Blocks[x][surfaceY][z].GetID() != 0) 
+                    {
+                    continue;
+                    }
+                // Keep trees separated.
+                boolean tooClose = false;
+                for (int i = 0; i < treesTotal; i++) 
+                {
+                    int dx = x - treePositions[i][0];
+                    int dz = z - treePositions[i][1];
+                    if (dx * dx + dz * dz < 25) 
+                    {
+                    tooClose = true;
+                    break;
+                    }
+                }
+            if (tooClose) 
+            {
+            continue;
+            }
+            // Randomized tree heightwawa
+            int treeHeight = r.nextInt(3) + 4;
+            // Vertical Check
+            if (surfaceY + treeHeight + 2 >= CHUNK_SIZE) 
+            {
+            continue;
+            }
+            // Generate Tree
+            for (int y = 1; y <= treeHeight; y++) 
+            {
+            Blocks[x][surfaceY + y][z] =
+            new Block(Block.BlockType.values()[6]);
+            }
+            int LeaftopY = surfaceY + treeHeight - 1;
+            // Bottom canopy layer: 5x5, with corners removed.
+            for (int dx = -2; dx <= 2; dx++) 
+                {
+                for (int dz = -2; dz <= 2; dz++) 
+                {
+                    if (Math.abs(dx) == 2 && Math.abs(dz) == 2) 
+                    {
+                    continue;
+                    }
+                    int leafX = x + dx;
+                    int leafZ = z + dz;
+                    if (Blocks[leafX][LeaftopY][leafZ] == null) 
+                    {
+                    Blocks[leafX][LeaftopY][leafZ] =
+                    new Block(Block.BlockType.values()[7]);
+                    }
+                }
+            }
+            for (int dx = -1; dx <= 1; dx++) 
+            {
+                for (int dz = -1; dz <= 1; dz++) 
+                {
+                int leafX = x + dx;
+                int leafZ = z + dz;
+                if (Blocks[leafX][LeaftopY + 1][leafZ] == null) 
+                    {
+                    Blocks[leafX][LeaftopY + 1][leafZ] = new Block(Block.BlockType.values()[7]);
+                    }
+                }
+            }
+            // Top leaf
+            Blocks[x][LeaftopY + 2][z] = new Block(Block.BlockType.values()[7]);
+            treePositions[treesTotal][0] = x;
+            treePositions[treesTotal][1] = z;
+            treesTotal++;
+        }
+    }
+
+    //method: getSurfaceHeight()
+    //Purpose: Find the height of a specific column based on when a block is null.
+        private int getSurfaceHeight(int x, int z) 
+    {
+    for (int y = CHUNK_SIZE - 1; y >= 0; y--) 
+        {
+        if (Blocks[x][y][z] != null) 
+            {
+            return y;
+            }
+        }
+    return -1;
+    }
+
     // method: Chunk
     // purpose: this constructor loads the texture atlas, fills the chunk
     // with blocks, and builds the mesh
-  /*  public Chunk(int startX, int startY, int startZ) {
-        try {
-            // GL_NEAREST keeps the pixels sharp and stops tiles blurring together
-            texture = TextureLoader.getTexture("PNG",
-                    ResourceLoader.getResourceAsStream("terrain.png"), GL_NEAREST);
-        } catch (Exception e) {
-            System.out.println("Could not load terrain.png");
-            e.printStackTrace();
-        }
-        r = new Random();
-        Blocks = new Block[CHUNK_SIZE][CHUNK_SIZE][CHUNK_SIZE];
-            seed = new Random().nextInt();
-        SimplexNoise noise = new SimplexNoise(maxFeature, presistence, seed);
-            for (int x = 0; x < CHUNK_SIZE; x++) {
-        for (int z = 0; z < CHUNK_SIZE; z++) {
-            double noiseValue = noise.getNoise(startX + x, 0, startZ + z);
-            int terrainHeight = (int)(15 + noiseValue * 8);
-            terrainHeight = Math.max(0,
-                    Math.min(CHUNK_SIZE - 1, terrainHeight));
-
-            for (int y = 0; y < CHUNK_SIZE; y++) {
-
-                if (y == 0) {
-                    // Bedrock
-                    Blocks[x][y][z] =
-                            new Block(Block.BlockType.values()[5]);
-
-                } else if (y == terrainHeight) {
-                    // Grass on top
-                    Blocks[x][y][z] =
-                            new Block(Block.BlockType.values()[r.nextInt(3)]);
-
-                } else if (y < terrainHeight) {
-                    // Dirt and stone underneath
-                    int type = (y > terrainHeight - 4) ? 3 : 4;
-
-                    Blocks[x][y][z] =
-                            new Block(Block.BlockType.values()[type]);
-
-                } else {
-                    // Empty space above terrain
-                    Blocks[x][y][z] = null;
-                }
-            }
-        }
-    }
-        StartX = startX;
-        StartY = startY;
-        StartZ = startZ;
-        rebuildMesh(startX, startY, startZ);
-    }*/
     public Chunk(int startX, int startY, int startZ) {
         try {
             // GL_NEAREST keeps the pixels sharp and stops tiles blurring together
@@ -379,7 +438,7 @@ public class Chunk {
                     {
                         Blocks[x][y][z] = new Block(Block.BlockType.values()[r.nextInt(3)]);
                     }
-                    if (y > terrainHeight/2 && y != terrainHeight)
+                    if (y > terrainHeight/2 && y < terrainHeight)
                     {
                         Blocks[x][y][z] = new Block(Block.BlockType.values()[r.nextInt(2)+3]);
                     }
