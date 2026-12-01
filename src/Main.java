@@ -7,7 +7,7 @@
 * date last modified: 11/5/2026
 *
 * purpose: This class creates the 640x480 window, sets up OpenGL
-* (depth test, textures, perspective), and starts the camera loop. 
+* (depth test, textures, perspective), and starts the camera loop.
 * It also creates the light and turns on lighting.
 *
 ****************************************************************/
@@ -24,10 +24,14 @@ public class Main {
     // start centered in front of the chunk, looking straight at it
     private FPCameraController fp = new FPCameraController(-29f, -53f, -98f);
     // Scene manager to handle rendering of objects in the scene
-    private Scene scene; 
+    private Scene scene;
 
     // Light source for the world (see Light.java)
     private Light light;
+
+    // [DAYNIGHT EDIT] NEW: time of day and the sky drawing
+    private DayCycle cycle;
+    private Sky sky;
 
     private DisplayMode displayMode;
 
@@ -39,9 +43,13 @@ public class Main {
             createWindow();
             light = new Light();
             initGL();
+
+            cycle = new DayCycle();
+            sky = new Sky();
+
             scene = new Scene();
 
-            fp.gameLoop(scene, light);
+            fp.gameLoop(scene, light, cycle, sky);
         } catch (Exception e) {
             e.printStackTrace();
         }
