@@ -122,13 +122,12 @@ public class FPCameraController {
     }
 
     // Main camera loop
-    public void gameLoop(Scene scene, Light light) {
+    public void gameLoop(Scene scene, Light light, DayCycle cycle, Sky sky) {
 
         float dx = 0.0f;
         float dy = 0.0f;
         float dt = 0.0f; // Length of a frame
-        float lastTime = 0.0f; // Time of the last frame
-        long time = 0;
+        long lastFrame = Sys.getTime();
 
         float mouseSensitivity = 0.09f;
         float movementSpeed = 0.35f;
@@ -140,8 +139,16 @@ public class FPCameraController {
         while (!Display.isCloseRequested()
                 && !Keyboard.isKeyDown(Keyboard.KEY_ESCAPE)) {
 
-            time = Sys.getTime();
-            lastTime = time;
+            // [DAYNIGHT EDIT] work out how many seconds the last frame took
+            // (capped at 0.1 so dragging the window doesn't skip time)
+            long now = Sys.getTime();
+            dt = (now - lastFrame) / (float) Sys.getTimerResolution();
+            lastFrame = now;
+            dt = Math.min(dt, 0.1f);
+
+            // [DAYNIGHT EDIT] read P / [ / ] / T and move time forward
+            cycle.handleKeys();
+            cycle.update(dt);
 
             // Control camera yaw using horizontal mouse movement
             this.yaw(dx * mouseSensitivity);
@@ -183,18 +190,31 @@ public class FPCameraController {
                 this.moveDown(movementSpeed);
             }
 
+            // [DAYNIGHT EDIT] MOVED the clear up here (it used to be right
+            // before scene.render). The sky has to be drawn after the clear
+            // and before the terrain. The clear color is now the horizon
+            // color, so there is never a seam at the edge of the dome.
+            float[] horizon = cycle.getSkyHorizon();
+            glClearColor(horizon[0], horizon[1], horizon[2], 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
             // Reset the model-view matrix
             glLoadIdentity();
 
             // Apply the camera before drawing
             this.lookThrough();
 
-            // Place the light after the camera transform so it stays
-            // fixed in the world while the camera moves
+            // [DAYNIGHT EDIT] draw the sky first. The camera stores the
+            // NEGATIVE of its world position, so we pass -position
+            sky.draw(cycle, -position.x, -position.y, -position.z);
+
+            // [DAYNIGHT EDIT] update the light's position/colors for the
+            // current time of day, then apply it. It is placed after the
+            // camera transform so it stays fixed in the world while the
+            // camera moves
+            light.update(cycle);
             light.apply();
 
-            // Clear the color and depth buffers
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             // Draw the scene here with objects
             scene.render();
