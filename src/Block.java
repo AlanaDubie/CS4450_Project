@@ -4,9 +4,9 @@
 * class: CS 4450
 *
 * assignment: Final Program - Final
-* date last modified: 11/26/2026
+* date last modified: 12/1/2026
 *
-* purpose: This class represents one voxel (a cube) in the world.
+* purpose: This class represents one voxel (a cube) in the world;
 * It stores the block's type and whether the block is active
 * (active blocks are the ones that get drawn).
 *
@@ -25,7 +25,10 @@ public class Block {
         BlockType_Stone(4),
         BlockType_Bedrock(5),
         BlockType_Wood(6),
-        BlockType_Leaf(7);
+        BlockType_Leaf(7),
+        BlockType_ShortGrass(8),
+        BlockType_Rose(9),
+        BlockType_Dandelion(10);
 
         private int BlockID;
 

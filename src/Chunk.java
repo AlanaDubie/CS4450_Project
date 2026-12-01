@@ -4,13 +4,14 @@
 * class: CS 4450
 *
 * assignment: Final Program - Final
-* date last modified: 11/26/2026
+* date last modified: 12/1/2026
 *
 * purpose: This class generates terrain within a 30x30x30 chunk
 * using Simplex Noise; uses three vertex buffer objects 
-* (positions, colors, and texture coordinate); Textures come 
-* from the terrain.png atlas, which is a 16x16 grid of tiles.
-* A fourth vertex buffer object holds the normals the light needs.
+* (positions, colors, texture coordinate and normals); Textures come 
+* from the terrain.png atlas, which is a 16x16 grid of tiles;
+* Regular blocks are rendered as cubes while short grass and flowers 
+* are rendered as cross-planes.
 *
 ****************************************************************/
 import java.nio.FloatBuffer;
@@ -57,6 +58,8 @@ public class Chunk {
         glTexCoordPointer(2, GL_FLOAT, 0, 0L);
         glBindBuffer(GL_ARRAY_BUFFER, VBONormalHandle);
         glNormalPointer(GL_FLOAT, 0, 0L);
+        glEnable(GL_ALPHA_TEST);
+        glAlphaFunc(GL_GREATER, 0.5f);
         glDrawArrays(GL_QUADS, 0, vertexCount);
         glPopMatrix();
     }
@@ -104,29 +107,58 @@ public class Chunk {
                 //generate blocks up to Chunk Size
                 for (int y = 0; y <= CHUNK_SIZE-1; y++) {
                     if (Blocks[x][y][z] == null) {
-                    continue;
+                        continue;
                     }
-                    VertexPositionData.put(
+                    // checks if its cross block or a normal block
+                    if (Blocks[x][y][z].GetID() == 8 
+                            || Blocks[x][y][z].GetID() == 9 
+                            || Blocks[x][y][z].GetID() == 10) {
+                        VertexPositionData.put(
+                                createCrossPlane((float) (startX + x
+                                        * CUBE_LENGTH),
+                                        (float) (y * CUBE_LENGTH
+                                                + (int) (CHUNK_SIZE * .8)), 
+                                        (float) (startZ + z * CUBE_LENGTH)));
+                        VertexColorData.put(
+                            createCrossVertexCol(
+                                    getCubeColor(
+                                            Blocks[(int) x]
+                                            [(int) y]
+                                            [(int) z])));
+                        VertexTextureData.put(
+                                createTexCross(
+                                    Blocks[(int) x]
+                                    [(int) y]
+                                    [(int) z]));
+                        
+                        VertexNormalData.put(createCrossNormals());
+                        
+                        vertexCount += 8; // 2 faces * 4 verties
+                    } else {
+                        VertexPositionData.put(
                             createCube((float) (startX + x
                                     * CUBE_LENGTH),
                                     (float) (y * CUBE_LENGTH
                                     + (int) (CHUNK_SIZE * .8)),
                                     (float) (startZ + z
                                     * CUBE_LENGTH)));
-                    VertexColorData.put(
+                        VertexColorData.put(
                             createCubeVertexCol(
                                     getCubeColor(
                                             Blocks[(int) x]
                                             [(int) y]
                                             [(int) z])));
-                    VertexTextureData.put(
+                        VertexTextureData.put(
                             createTexCube(
                                     Blocks[(int) x]
                                     [(int) y]
                                     [(int) z]));
-                    VertexNormalData.put(createCubeNormals());
-                    
-                    vertexCount += 24; // 6 faces * 4 vertices
+                        
+                        VertexNormalData.put(createCrossNormals());
+                        
+                        vertexCount += 24; // 6 faces * 4 vertices
+                    }
+
                 }
             }
         }
@@ -173,11 +205,33 @@ public class Chunk {
             // RIGHT QUAD
             1, 0, 0,  1, 0, 0,  1, 0, 0,  1, 0, 0};
     }
-
+    
+    // method: createCrossNormals
+    // purpose: returns 24 normal values (8 vertices * 3) of two planes crossed;
+    // is the same order as createCrossPlane
+    private static float[] createCrossNormals() {
+        return new float[]{
+            // L -> R PLANE
+            1, 0, 1,  1, 0, 1,  1, 0, 1,  1, 0, 1,
+            // R -> L PLANE
+            1, 0, -1,  1, 0, -1,  1, 0, -1,  1, 0, -1};
+    }
+    
     // method: createCubeVertexCol
     // purpose: this method repeats one color for all 24 vertices of a cube
     private float[] createCubeVertexCol(float[] CubeColorArray) {
         float[] cubeColors = new float[CubeColorArray.length * 4 * 6];
+        for (int i = 0; i < cubeColors.length; i++) {
+            cubeColors[i] = CubeColorArray[i
+                    % CubeColorArray.length];
+        }
+        return cubeColors;
+    }
+    
+    // method: createCrossVertexCol
+    // purpose: this method repeats one color for all 8 vertices of cross planes
+    private float[] createCrossVertexCol(float[] CubeColorArray) {
+        float[] cubeColors = new float[CubeColorArray.length * 4 * 2];
         for (int i = 0; i < cubeColors.length; i++) {
             cubeColors[i] = CubeColorArray[i
                     % CubeColorArray.length];
@@ -223,10 +277,29 @@ public class Chunk {
             x + offset, y - offset, z - CUBE_LENGTH,
             x + offset, y - offset, z};
     }
+    
+    // method: createCrossPlane
+    // purpose: returns the 8 vertex positions of two places crossing in
+    // this order: Plane going from left to right and Plane going right to left
+    public static float[] createCrossPlane(float x, float y, float z) {
+        int offset = CUBE_LENGTH / 2;
+        return new float[]{
+            // L -> R PLANE
+            x - offset, y + offset, z,
+            x + offset, y + offset, z - CUBE_LENGTH,
+            x + offset, y - offset, z - CUBE_LENGTH,
+            x - offset, y - offset, z,
+            // R -> L PLANE
+            x + offset, y + offset, z,
+            x - offset, y + offset, z - CUBE_LENGTH,
+            x - offset, y - offset, z - CUBE_LENGTH,
+            x + offset, y - offset, z};
+            
+    }
 
     // method: getCubeColor
     // purpose: this method returns white so the color array does not
-    // tint the texture. Modified to tint leaves green.
+    // tint the texture. Modified to tint leaves green
     private float[] getCubeColor(Block block) {
         switch(block.GetID())
         {
@@ -305,9 +378,37 @@ public class Chunk {
         System.arraycopy(quadUV(side[0], side[1], 0), 0, uv, 40, 8);     // right
         return uv;
     }
+    
+    // method: createTexCross
+    // purpose: returns the 16 tecture coordinates but for a cross in the same
+    // order as createCrossPlane
+    public static float[] createTexCross(Block block) {
+        int[] crossOne, crossTwo;
+        
+        switch (block.GetID()) {
+            case 8: // short grass
+                crossOne = crossTwo = new int[]{7,2};
+                break;
+            case 9: // rose
+                crossOne = crossTwo = new int[]{12,0};
+                break;
+            case 10: // dandelion
+                crossOne = crossTwo = new int[]{13, 0};
+                break;
+            default: // 5- or others = bedrock
+                crossOne = crossTwo = new int[]{1, 1};
+                break;
+        }
+        
+        float[] uv = new float[16];
+        System.arraycopy(quadUV(crossOne[0], crossOne[1], 0), 0, uv, 0, 8);   //L -> R
+        System.arraycopy(quadUV(crossTwo[0], crossTwo[1], 0), 0, uv, 8, 8);   //R -> L
+        return uv;
+    }
 
-    //method: treeGen()
-    //purpose: This function determines suitable spots to place trees, and makes 100 attempts to place 1-5 trees.
+    // method: treeGen()
+    // purpose: This function determines suitable spots to place trees, 
+    // and makes 100 attempts to place 1-5 trees
     public void  treeGen()
     {
             int maxTrees = r.nextInt(4)+1;
@@ -392,11 +493,42 @@ public class Chunk {
             treesTotal++;
         }
     }
+    
+    // method: plantGen()
+    // Purpose: checks every surface block for a grass block, if it is a grass 
+    // block, it will randomly generate short grass or flower based on a random
+    // chance
+    public void plantGen() {
+        
+        for (int x = 0; x < CHUNK_SIZE; x++) {
+            for (int z =0; z < CHUNK_SIZE; z++) {
+                
+                int surfaceY = getSurfaceHeight(x, z);
+                // checking if its a grass block (skip otherwise)
+                if (surfaceY < 0 || Blocks[x][surfaceY][z].GetID() != 0) {
+                    continue;
+                }
+                
+                int foliageChance = r.nextInt(100);
+                // 10% chance for flowers (5% dandelion 5% rose), 50% for grass
+                if (foliageChance < 5) {
+                    Blocks[x][surfaceY + 1][z] = new Block(Block.BlockType.values()[10]);
+                }
+                else if (foliageChance < 10) {
+                    Blocks[x][surfaceY + 1][z] = new Block(Block.BlockType.values()[9]);
+                }
+                else if (foliageChance < 60) {
+                    Blocks[x][surfaceY + 1][z] = new Block(Block.BlockType.values()[8]);
+                }
+                
+            }
+        }
+        
+    }
 
-    //method: getSurfaceHeight()
-    //Purpose: Find the height of a specific column based on when a block is null.
-        private int getSurfaceHeight(int x, int z) 
-    {
+    // method: getSurfaceHeight()
+    // Purpose: find the height of a specific column based on when a block is null
+    private int getSurfaceHeight(int x, int z) {
     for (int y = CHUNK_SIZE - 1; y >= 0; y--) 
         {
         if (Blocks[x][y][z] != null) 
@@ -452,6 +584,8 @@ public class Chunk {
         StartX = startX;
         StartY = startY;
         StartZ = startZ;
+        treeGen();
+        plantGen();
         rebuildMesh(startX, startY, startZ);
     }
 }
