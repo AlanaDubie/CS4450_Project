@@ -15,11 +15,11 @@
 * Checkpoint 3: the light is a point light, so the half of the
 * terrain near it is brightly lit and the half far from it is dim.
 *
-* [DAYNIGHT EDIT] For the day/night cycle the light is no longer
-* fixed. Each frame, update() moves it along the sun's (or moon's)
+* For the day/night cycle:
+* Each frame, update() moves it along the sun's (or moon's)
 * path around the terrain's center and changes its color and the
-* ambient brightness using DayCycle. It is still a point light, so
-* the "half bright / half dim" look still works at every time of day.
+* ambient brightness using DayCycle. still a point light, so
+* the "half bright / half dim" look still works at every time of day
 *
 ****************************************************************/
 import java.nio.FloatBuffer;
@@ -28,7 +28,6 @@ import static org.lwjgl.opengl.GL11.*;
 
 public class Light {
 
-    // [DAYNIGHT EDIT] REMOVED the fixed LIGHT_X / LIGHT_Y / LIGHT_Z.
     // The light now orbits around the middle of the terrain instead
     // (the terrain spans x=0 to 58 and z=0 to -60).
     private static final float CENTER_X = 29.0f;
@@ -56,7 +55,7 @@ public class Light {
     // last position value stays at 1.0f so OpenGL treats it as a position
     private void initLightArrays() {
         lightPosition = BufferUtils.createFloatBuffer(4);
-        // [DAYNIGHT EDIT] starts at the top of the orbit (noon);
+        // starts at the top of the orbit (noon);
         // update() moves it every frame after this
         lightPosition.put(CENTER_X).put(CENTER_Y + ORBIT_RADIUS).put(CENTER_Z).put(1.0f).flip();
 
@@ -80,15 +79,13 @@ public class Light {
         glEnable(GL_LIGHT0);//enables light0
         glEnable(GL_COLOR_MATERIAL);
 
-        // [DAYNIGHT EDIT] OpenGL has a default global ambient light of 0.2
-        // that would keep the night too bright. Set it to 0 so only
+        // Sets global ambient light to 0 so only
         // LIGHT0's ambient controls how dark the night gets.
         FloatBuffer none = BufferUtils.createFloatBuffer(4);
         none.put(0.0f).put(0.0f).put(0.0f).put(1.0f).flip();
         glLightModel(GL_LIGHT_MODEL_AMBIENT, none);
     }
 
-    // [DAYNIGHT EDIT] NEW METHOD
     // method: update
     // purpose: this method refills the light buffers from the DayCycle:
     // position (orbits the terrain center along the sun/moon direction),
@@ -121,7 +118,7 @@ public class Light {
     // fixed in the world instead of moving with the camera
     public void apply() {
         glLight(GL_LIGHT0, GL_POSITION, lightPosition);
-        // [DAYNIGHT EDIT] the colors change over time now, so they have to
+        // colors change over time now, so they have to
         // be sent every frame too (before, only the position was)
         glLight(GL_LIGHT0, GL_DIFFUSE, whiteLight);
         glLight(GL_LIGHT0, GL_SPECULAR, whiteLight);

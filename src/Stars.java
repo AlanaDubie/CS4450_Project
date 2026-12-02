@@ -138,7 +138,7 @@ public class Stars {
             if (worldY < 0f) {
                 continue;  // below the horizon, skip it
             }
-            // [BRIGHTNESS EDIT] this star's brightness times the night fade,
+            // this star's brightness times the night fade,
             // so dim stars stay dim and all of them fade in at dusk
             float b = brightness[i];
             glColor4f(b, b, b, alpha * b);

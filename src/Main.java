@@ -8,7 +8,8 @@
 *
 * purpose: This class creates the 640x480 window, sets up OpenGL
 * (depth test, textures, perspective), and starts the camera loop.
-* It also creates the light and turns on lighting.
+* It also creates the light and turns on lighting. Day/Night Cycle handles the sky, sun, moon, stars, and light
+* change from day to sunset to night. Keys: P pause, [ ] speed, T next phase
 *
 ****************************************************************/
 import org.lwjgl.opengl.Display;

@@ -29,7 +29,6 @@ import static org.lwjgl.opengl.GL11.*;
 
 public class Sky {
 
-    // CHANGE THESE to match your image file names exactly
     private static final String SUN_FILE = "sun.png";
     private static final String MOON_FILE = "moon.png";
 

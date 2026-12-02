@@ -139,14 +139,14 @@ public class FPCameraController {
         while (!Display.isCloseRequested()
                 && !Keyboard.isKeyDown(Keyboard.KEY_ESCAPE)) {
 
-            // [DAYNIGHT EDIT] work out how many seconds the last frame took
+            // works out how many seconds the last frame took
             // (capped at 0.1 so dragging the window doesn't skip time)
             long now = Sys.getTime();
             dt = (now - lastFrame) / (float) Sys.getTimerResolution();
             lastFrame = now;
             dt = Math.min(dt, 0.1f);
 
-            // [DAYNIGHT EDIT] read P / [ / ] / T and move time forward
+            // read P / [ / ] / T and move time forward
             cycle.handleKeys();
             cycle.update(dt);
 
@@ -190,10 +190,8 @@ public class FPCameraController {
                 this.moveDown(movementSpeed);
             }
 
-            // [DAYNIGHT EDIT] MOVED the clear up here (it used to be right
-            // before scene.render). The sky has to be drawn after the clear
-            // and before the terrain. The clear color is now the horizon
-            // color, so there is never a seam at the edge of the dome.
+            //  The sky has to be drawn after the clear and before the terrain
+            //  The clear color is now the horizon color, so there is never a seam at the edge of the dome
             float[] horizon = cycle.getSkyHorizon();
             glClearColor(horizon[0], horizon[1], horizon[2], 1.0f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -204,11 +202,10 @@ public class FPCameraController {
             // Apply the camera before drawing
             this.lookThrough();
 
-            // [DAYNIGHT EDIT] draw the sky first. The camera stores the
-            // NEGATIVE of its world position, so we pass -position
+            // draws the sky first, the camera stores the NEGATIVE of its world position, so we pass -position
             sky.draw(cycle, -position.x, -position.y, -position.z);
 
-            // [DAYNIGHT EDIT] update the light's position/colors for the
+            // update the light's position/colors for the
             // current time of day, then apply it. It is placed after the
             // camera transform so it stays fixed in the world while the
             // camera moves
@@ -226,5 +223,5 @@ public class FPCameraController {
 
         Mouse.setGrabbed(false);
         Display.destroy();
-    }  
+    }
 }
