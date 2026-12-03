@@ -154,7 +154,7 @@ public class Chunk {
                                     [(int) y]
                                     [(int) z]));
                         
-                        VertexNormalData.put(createCrossNormals());
+                        VertexNormalData.put(createCubeNormals());
                         
                         vertexCount += 24; // 6 faces * 4 vertices
                     }

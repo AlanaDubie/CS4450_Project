@@ -34,6 +34,7 @@ public class Light {
     private static final float CENTER_Y = 50.0f;
     private static final float CENTER_Z = -30.0f;
     private static final float ORBIT_RADIUS = 80.0f;
+    private static final float BRIGHTNESS = 0.7f;  // 1.0 = current, lower = darker
 
     // how much ambient light the dim half of the world still gets
     // (only the starting value now, DayCycle changes it every frame)
@@ -102,10 +103,10 @@ public class Light {
         float[] color = cycle.getLightColor();
         float strength = cycle.getLightStrength();
         whiteLight.clear();
-        whiteLight.put(color[0] * strength)
-                .put(color[1] * strength)
-                .put(color[2] * strength)
-                .put(1.0f).flip();
+        whiteLight.put(color[0] * strength * BRIGHTNESS)
+        .put(color[1] * strength * BRIGHTNESS)
+        .put(color[2] * strength * BRIGHTNESS)
+        .put(1.0f).flip();
 
         float ambient = cycle.getAmbient();
         dimLight.clear();
